@@ -16,6 +16,7 @@ public final class LanguageTest {
         units();
         keypad();
         french();
+        frenchUnits();
         words();
         System.out.println("LanguageTest passed");
     }
@@ -103,6 +104,33 @@ public final class LanguageTest {
         } finally {
             Locale.setDefault(device);
         }
+    }
+
+    /** French names the units Norish keeps as ids, one below two and more from two on, and never with Slovenian's. */
+    @SuppressWarnings("unchecked")
+    static void frenchUnits() throws Exception {
+        Field table = Units.class.getDeclaredField("MEASURES");
+        table.setAccessible(true);
+        for (String[] row : (String[][]) table.get(null)) {
+            assert row.length == 10 : row[0];
+            for (String name : row) assert !name.isEmpty() && name.equals(name.trim()) : row[0];
+        }
+        Language french = Language.FRENCH;
+        assert "cuillère à soupe".equals(Units.name("tablespoon", 1, "1", french)) && "cuillères à soupe".equals(Units.name("tablespoon", 2, "2", french));
+        assert "tasse".equals(Units.name("cup", 0.5, "½", french)) && "tasse".equals(Units.name("cup", 1.5, "1½", french)) && "tasses".equals(Units.name("cup", 2.5, "2½", french));
+        assert "tasse".equals(Units.name("cup", 0, "", french)) && "tasses".equals(Units.name("cup", 1.995, "2", french)) && "tasses".equals(Units.name("cup", 22, "22", french)) && "tasse".equals(Units.name("cup", 1.98, "1,98", french));
+        assert "g".equals(Units.name("gram", 1, "1", french)) && "g".equals(Units.name("gram", 250, "250", french));
+        assert "gousse".equals(Units.name("clove", 1, "1", french)) && "gousses".equals(Units.name("clove", 3, "3", french));
+        assert "au goût".equals(Units.words("to_taste", french)) && "pour servir".equals(Units.words("to_serve", french)) && "".equals(Units.words("cup", french));
+        assert Units.count() == 68;
+        // As Ingredient writes them, with the amount in French.
+        Recipe.Ingredient oil = new Recipe.Ingredient(false, 2, "", "", "huile", "", "", "huile", "tablespoon");
+        assert "2 cuillères à soupe".equals(oil.measure(1, french)) && "1 cuillère à soupe".equals(oil.measure(0.5, french)) && "1½ cuillère à soupe".equals(oil.measure(0.75, french)) && "12,5 cuillères à soupe".equals(new Recipe.Ingredient(false, 12.5, "", "", "huile", "", "", "huile", "tablespoon").measure(1, french));
+        assert "1 cuillère à soupe huile".equals(oil.line(0.5, french)) && "2 tbsp huile".equals(oil.line(1, Language.ENGLISH)) && "2 žlici huile".equals(oil.line(1, Language.SLOVENIAN));
+        Recipe.Ingredient salt = new Recipe.Ingredient(false, Double.NaN, "", "", "sel", "", "", "sel", "to_taste");
+        assert "sel, au goût".equals(salt.line(1, french)) && "sel, po okusu".equals(salt.line(1, Language.SLOVENIAN));
+        Recipe.Ingredient pinch = new Recipe.Ingredient(false, Double.NaN, "", "", "poivre", "", "", "poivre", "pinch");
+        assert "poivre, pincée".equals(pinch.line(1, french)) : pinch.line(1, french);
     }
 
     /** Every app's words in every language are complete, say the same things to fill in, and leave no braces behind. */
