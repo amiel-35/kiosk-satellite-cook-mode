@@ -37,10 +37,10 @@ public final class LanguageTest {
 
     @SuppressWarnings("unchecked")
     static void units() throws Exception {
-        assert "žlici".equals(Units.name("tablespoon", 2, "2", true)) && "tbsp".equals(Units.name("tablespoon", 2, "2", false));
-        assert "cups".equals(Units.name("cup", 1.5, "1½", false)) && "cup".equals(Units.name("cup", 0.5, "½", false)) && "cup".equals(Units.name("cup", 1, "1", false));
-        assert "skodelice".equals(Units.name("cup", 1.5, "1½", true)) && "skodelic".equals(Units.name("cup", 5, "5", true)) && "skodelica".equals(Units.name("cup", 101, "101", true));
-        assert "po okusu".equals(Units.words("to_taste", true)) && "to taste".equals(Units.words("to_taste", false)) && "".equals(Units.words("cup", true));
+        assert "žlici".equals(Units.name("tablespoon", 2, "2", Language.SLOVENIAN)) && "tbsp".equals(Units.name("tablespoon", 2, "2", Language.ENGLISH));
+        assert "cups".equals(Units.name("cup", 1.5, "1½", Language.ENGLISH)) && "cup".equals(Units.name("cup", 0.5, "½", Language.ENGLISH)) && "cup".equals(Units.name("cup", 1, "1", Language.ENGLISH));
+        assert "skodelice".equals(Units.name("cup", 1.5, "1½", Language.SLOVENIAN)) && "skodelic".equals(Units.name("cup", 5, "5", Language.SLOVENIAN)) && "skodelica".equals(Units.name("cup", 101, "101", Language.SLOVENIAN));
+        assert "po okusu".equals(Units.words("to_taste", Language.SLOVENIAN)) && "to taste".equals(Units.words("to_taste", Language.ENGLISH)) && "".equals(Units.words("cup", Language.SLOVENIAN));
         // Every unit, in every plural class of both languages, in one digest, so a changed word anywhere shows.
         Field table = Units.class.getDeclaredField("MEASURES");
         table.setAccessible(true);
@@ -52,24 +52,21 @@ public final class LanguageTest {
         StringBuilder all = new StringBuilder();
         for (String id : ids) {
             for (double count : counts) {
-                for (boolean slovenian : new boolean[] {false, true}) all.append(Units.name(id, count, Amounts.format(count), slovenian)).append('|');
+                for (Language language : new Language[] {Language.ENGLISH, Language.SLOVENIAN}) all.append(Units.name(id, count, Amounts.format(count), language)).append('|');
             }
         }
-        for (String id : new String[] {"to_taste", "to_serve", "for_garnish", "optional"}) all.append(Units.words(id, false)).append('|').append(Units.words(id, true)).append('|');
+        for (String id : new String[] {"to_taste", "to_serve", "for_garnish", "optional"}) all.append(Units.words(id, Language.ENGLISH)).append('|').append(Units.words(id, Language.SLOVENIAN)).append('|');
         assert "f73001651f422f35c5dbbcdef884f65ce3f5bb81a180d80f645faf3f959abf41".equals(sha256(all.toString())) : sha256(all.toString());
     }
 
-    @SuppressWarnings("unchecked")
-    static void keypad() throws Exception {
-        assert "QWERTZUIOPŠ|ASDFGHJKLČŽ|YXCVBNM".equals(rows("QWERTZ")) : rows("QWERTZ");
-        assert "QWERTYUIOPŠ|ASDFGHJKLČŽ|ZXCVBNM".equals(rows("QWERTY")) : rows("QWERTY");
+    static void keypad() {
+        assert "QWERTZUIOPŠ|ASDFGHJKLČŽ|YXCVBNM".equals(rows(Language.SLOVENIAN)) : rows(Language.SLOVENIAN);
+        assert "QWERTYUIOPŠ|ASDFGHJKLČŽ|ZXCVBNM".equals(rows(Language.ENGLISH)) : rows(Language.ENGLISH);
     }
 
-    private static String rows(String name) throws Exception {
-        Field field = Keypad.class.getDeclaredField(name);
-        field.setAccessible(true);
+    private static String rows(Language language) {
         StringBuilder rows = new StringBuilder();
-        for (String[] row : (String[][]) field.get(null)) {
+        for (String[] row : language.keyboard()) {
             if (rows.length() > 0) rows.append('|');
             for (String letter : row) rows.append(letter);
         }

@@ -109,17 +109,17 @@ final class Units {
     }
 
     /** Words such as "to taste", or an empty string for a measure. */
-    static String words(String key, boolean slovenian) {
+    static String words(String key, Language language) {
         String[] row = WORD.get(key);
-        return row == null ? "" : row[slovenian ? 2 : 1];
+        return row == null ? "" : row[language == Language.SLOVENIAN ? 2 : 1];
     }
 
     /** The unit's name after the amount, which is written as shown, such as 2 žlici or ½ cup. */
-    static String name(String key, double amount, String shown, boolean slovenian) {
+    static String name(String key, double amount, String shown, Language language) {
         String[] row = MEASURE.get(key);
-        if (row == null) return words(key, slovenian);
-        if (!slovenian) return amount < 1 || shown.equals("1") ? row[1] : row[2];
-        return row[3 + slovenianForm(shown)];
+        if (row == null) return words(key, language);
+        if (language == Language.SLOVENIAN) return row[3 + language.unitForm(amount, shown)];
+        return row[1 + language.unitForm(amount, shown)];
     }
 
     /** 0 for one, 1 for two, 2 for three and four, 3 for five and more, 4 after a fraction or a decimal, as Slovenian counts. */

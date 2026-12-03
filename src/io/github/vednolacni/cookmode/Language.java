@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: Apache-2.0
+package io.github.vednolacni.cookmode;
+
+/**
+ * The languages the plugin speaks, and what differs between them apart from the words: how a number is written, how
+ * its noun is counted and which letters the search keypad starts from. Each is its own, so that a language that writes
+ * a decimal comma does not also borrow another's plurals or layout.
+ */
+enum Language {
+    ENGLISH(false),
+    SLOVENIAN(true);
+
+    /** Whether amounts are written 2,5 rather than 2.5. */
+    final boolean decimalComma;
+
+    Language(boolean decimalComma) {
+        this.decimalComma = decimalComma;
+    }
+
+    /** The search keypad's rows of letters. */
+    String[][] keyboard() {
+        switch (this) {
+            case SLOVENIAN: return Keyboards.QWERTZ;
+            default: return Keyboards.QWERTY;
+        }
+    }
+
+    /** The word for servings after a number: 1 serving, 1 porcija. Only English and Slovenian count them so far. */
+    String servingsWord(double count) {
+        boolean whole = count == Math.rint(count);
+        long n = Math.round(count);
+        if (this == SLOVENIAN) {
+            long hundred = Math.abs(n) % 100;
+            if (!whole) return "porcije";
+            if (hundred == 1) return "porcija";
+            if (hundred == 2) return "porciji";
+            if (hundred == 3 || hundred == 4) return "porcije";
+            return "porcij";
+        }
+        return whole && n == 1 ? "serving" : "servings";
+    }
+
+    /** Which of a unit's names follows an amount, written as shown: the index into its row of names for this language. */
+    int unitForm(double amount, String shown) {
+        if (this == SLOVENIAN) return Units.slovenianForm(shown);
+        return amount < 1 || shown.equals("1") ? 0 : 1;
+    }
+
+    /** The rows of letters, kept apart so that an enum constant does not hold a reference to a later one. */
+    private static final class Keyboards {
+        static final String[][] QWERTZ = {
+            {"Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", "Š"},
+            {"A", "S", "D", "F", "G", "H", "J", "K", "L", "Č", "Ž"},
+            {"Y", "X", "C", "V", "B", "N", "M"},
+        };
+        static final String[][] QWERTY = {
+            {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "Š"},
+            {"A", "S", "D", "F", "G", "H", "J", "K", "L", "Č", "Ž"},
+            {"Z", "X", "C", "V", "B", "N", "M"},
+        };
+    }
+}

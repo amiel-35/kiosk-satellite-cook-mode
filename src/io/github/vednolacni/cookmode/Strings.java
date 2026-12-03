@@ -12,6 +12,8 @@ import java.util.Map;
 /** Everything the views say, in English or Slovenian, with Slovenian's four plural forms, for Tandoor, Norish or Mealie. */
 final class Strings {
     final Locale locale;
+    final Language language;
+    /** Whether amounts are written 2,5, which is how numbers read, not what a language's plurals or keyboard are. */
     final boolean decimalComma;
     final String today;
     final String tomorrow;
@@ -174,7 +176,7 @@ final class Strings {
         // Norish and Mealie keep prep and cook apart, and both are the work.
         words.put("{prep}", norish || mealie ? "Prep and cook" : "Prep");
         String[] filled = filled(ENGLISH_WORDS, words);
-        return new Strings(Locale.ENGLISH, false, "EEEE, MMMM d", "EEEE, MMM d", filled, slots(app, filled));
+        return new Strings(Locale.ENGLISH, Language.ENGLISH, "EEEE, MMMM d", "EEEE, MMM d", filled, slots(app, filled));
     }
 
     private static Strings slovenian(Settings.App app) {
@@ -195,7 +197,7 @@ final class Strings {
         words.put("{recent}", norish ? "Najnovejši" : mealie ? "Nedavno skuhano" : "Nazadnje odprti");
         words.put("{prep}", norish || mealie ? "Priprava in kuhanje" : "Priprava");
         String[] filled = filled(SLOVENIAN_WORDS, words);
-        return new Strings(new Locale("sl"), true, "EEEE, d. MMMM", "EEEE, d. M.", filled, slots(app, filled));
+        return new Strings(new Locale("sl"), Language.SLOVENIAN, "EEEE, d. MMMM", "EEEE, d. M.", filled, slots(app, filled));
     }
 
     /**
@@ -222,9 +224,10 @@ final class Strings {
         return out;
     }
 
-    private Strings(Locale locale, boolean decimalComma, String longDate, String shortDate, String[] words, Map<String, String> slots) {
+    private Strings(Locale locale, Language language, String longDate, String shortDate, String[] words, Map<String, String> slots) {
         this.locale = locale;
-        this.decimalComma = decimalComma;
+        this.language = language;
+        this.decimalComma = language.decimalComma;
         this.longDate = DateTimeFormatter.ofPattern(longDate, locale);
         this.shortDate = DateTimeFormatter.ofPattern(shortDate, locale);
         this.slots = slots;
@@ -346,19 +349,7 @@ final class Strings {
         String number = Amounts.format(count, decimalComma);
         if (number.isEmpty()) number = "0";
         if (own != null && !own.isEmpty()) return number + " " + own;
-        boolean whole = count == Math.rint(count);
-        long n = Math.round(count);
-        if (decimalComma) {
-            long hundred = Math.abs(n) % 100;
-            String word;
-            if (!whole) word = "porcije";
-            else if (hundred == 1) word = "porcija";
-            else if (hundred == 2) word = "porciji";
-            else if (hundred == 3 || hundred == 4) word = "porcije";
-            else word = "porcij";
-            return number + " " + word;
-        }
-        return number + (whole && n == 1 ? " serving" : " servings");
+        return number + " " + language.servingsWord(count);
     }
 
     /** The same after "for": in Slovenian, 1 porcijo. */
