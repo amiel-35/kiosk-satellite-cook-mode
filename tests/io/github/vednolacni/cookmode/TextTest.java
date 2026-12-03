@@ -9,9 +9,11 @@ public final class TextTest {
         json();
         amounts();
         durations();
+        frenchDurations();
         plainText();
         stepText();
         hints();
+        frenchHints();
         settings();
         pictures();
         System.out.println("TextTest passed");
@@ -41,6 +43,106 @@ public final class TextTest {
 
     static Recipe.Step plain(String text, int seconds) {
         return new Recipe.Step("", text, Recipe.Format.PLAIN, Collections.<Recipe.Ingredient>emptyList(), seconds);
+    }
+
+    /** What French says is a timer, and the many things that look like one and are not. */
+    static void frenchDurations() {
+        String[][] timers = {
+            {"Laisser mijoter 10 à 15 minutes.", "600", "10 à 15 minutes"},
+            {"Cuire de 10 à 15 min à feu doux.", "600", "10 à 15 min"},
+            {"Cuire 10-15 mn.", "600", "10-15 mn"},
+            {"Cuire entre 10 et 15 minutes.", "600", "entre 10 et 15 minutes"},
+            {"Cuire 10 ou 15 minutes.", "600", "10 ou 15 minutes"},
+            {"Pétrir 5 mn puis laisser lever 1 h.", "300,3600", ""},
+            {"Laisser reposer 1 h 30.", "5400", "1 h 30"},
+            {"Laisser reposer 1h30 au frais.", "5400", "1h30"},
+            {"Cuire 1 heure 30 minutes.", "5400", "1 heure 30 minutes"},
+            {"Cuire 1 heure et 30 minutes au four.", "5400", "1 heure et 30 minutes"},
+            {"Cuire 1 heure et demie.", "5400", "1 heure et demie"},
+            {"Cuire 2 h et demie au four.", "9000", "2 h et demie"},
+            {"Cuire 1 heure et demi.", "5400", "1 heure et demi"},
+            {"Cuire 1 heure et quart.", "4500", "1 heure et quart"},
+            {"Cuire 1 minute et demie.", "90", "1 minute et demie"},
+            {"Cuire 1 h 30 à 180 °C.", "5400", "1 h 30"},
+            {"Cuire 2 h 15 de plus.", "8100", "2 h 15"},
+            {"Laisser reposer une demi-heure.", "1800", "une demi-heure"},
+            {"Laisser reposer une demi heure.", "1800", "une demi heure"},
+            {"Laisser reposer un quart d’heure.", "900", "un quart d’heure"},
+            {"Laisser reposer un quart d'heure.", "900", "un quart d'heure"},
+            {"Laisser reposer trois quarts d’heure.", "2700", "trois quarts d’heure"},
+            {"Laisser reposer une heure.", "3600", "une heure"},
+            {"Laisser reposer une heure et demie.", "5400", "une heure et demie"},
+            {"Laisser reposer 1/2 heure.", "1800", "1/2 heure"},
+            {"Laisser reposer 1,5 heure.", "5400", "1,5 heure"},
+            {"Cuire 30 secondes.", "30", "30 secondes"},
+            {"Cuire une minute et demie.", "90", "une minute et demie"},
+            {"Cuire 20 minutes, puis 5 minutes de plus.", "1200,300", ""},
+            {"Cuire 10 min. Retirer 10 min avant la fin.", "600,600", ""},
+            {"Mariner 12 heures.", "43200", "12 heures"},
+            {"Laisser reposer 10\u00A0minutes.", "600", "10 minutes"},
+            {"Laisser reposer 1\u202Fh\u202F30.", "5400", ""},
+        };
+        for (String[] one : timers) {
+            List<Durations.Found> found = Durations.find(one[0]);
+            List<String> seconds = new ArrayList<>();
+            for (Durations.Found each : found) seconds.add(String.valueOf(each.seconds));
+            assert String.join(",", seconds).equals(one[1]) : one[0] + " " + seconds;
+            if (!one[2].isEmpty()) assert found.get(0).text.equals(one[2]) : one[0] + " " + found.get(0).text;
+        }
+        // A part of what follows is not hours or minutes of this: the half litre, the quarter litre, the 30 g.
+        assert seconds("Cuire 1 heure et demi-litre de lait.").equals(Arrays.asList(3600));
+        assert seconds("Cuire 1 heure et un quart de litre de lait.").equals(Arrays.asList(3600));
+        assert seconds("Cuire 10 minutes et demi-litre d'eau.").equals(Arrays.asList(600));
+        assert seconds("Cuire 1 h 30 g de sucre.").equals(Arrays.asList(3600));
+        assert seconds("Laisser reposer trois quarts de litre.").isEmpty() && seconds("Ajouter un quart de litre d'eau.").isEmpty() && seconds("Ajouter une demi-tasse de lait.").isEmpty();
+        // The times of day, which say when and not for how long.
+        for (String clock : new String[] {"Servir à 20 h.", "Servir à 20h30.", "Servir à 20 h 30.", "Rendez-vous vers 19 h 30.", "Servir jusqu’à 20 h.", "Réveil à 6 heures du matin.", "Dîner à 19 h 30 du soir.",
+            "Se lever à 8 h précises.", "Rendez-vous à une heure.", "Rendez-vous à une heure et demie.", "Rendez-vous vers une heure.", "Il est une heure du matin.", "Dès 7 h.", "Servir à 20:30."}) {
+            assert seconds(clock).isEmpty() : clock + " " + seconds(clock);
+        }
+        // A limit is not the time to cook for: a timer at its end would ring after the food is done.
+        for (String limit : new String[] {"Cuire moins d’une heure.", "Cuire moins de 10 minutes.", "Cuire jusqu’à 10 minutes.", "Cuire pas plus d'une heure."}) {
+            assert seconds(limit).isEmpty() : limit + " " + seconds(limit);
+        }
+        // Temperatures, amounts and counts, and a letter that starts the next word.
+        for (String other : new String[] {"Four à 180 °C, th. 6.", "Préchauffer le four à 200 degrés.", "Ajouter 100 g de farine et 2 œufs.", "Cuire 2 pommes de terre.", "Ajouter 2 s’il en faut.", "Ajouter 2 s'il en faut.",
+            "Mariner 2 jours.", "Mettre 5 m’en dessous.", "Prendre 4 à 5 pommes.", "Mélanger 3 à 4 fois.", "Peler 2 à 3 carottes de 20 cm.", "Prendre 2 boîtes à 400 g.", "Recette pour 4 personnes, 30 de large."}) {
+            assert seconds(other).isEmpty() : other + " " + seconds(other);
+        }
+        // Numbers that are spelled out, which this does not read, stay text.
+        assert seconds("Laisser reposer deux heures.").isEmpty() && seconds("Cuire dix minutes.").isEmpty() && seconds("Laisser reposer quelques minutes.").isEmpty() && seconds("Cuire une trentaine de minutes.").isEmpty();
+        // The other languages still work in a French recipe, and French in theirs: nothing is chosen.
+        assert seconds("Cuire 25 minutes, kuhaj 10–15 min, 1 Std. 30 Min., pol ure, 10 à 15 minutes et half an hour.").equals(Arrays.asList(1500, 600, 5400, 1800, 600, 1800)) : seconds("Cuire 25 minutes, kuhaj 10–15 min, 1 Std. 30 Min., pol ure, 10 à 15 minutes et half an hour.");
+        assert seconds("Bake 25 minutes at 180 °C.").equals(Arrays.asList(1500)) && seconds("Peci 1 uro in 30 minut.").equals(Arrays.asList(5400)) && seconds("Backen: 1 Stunde und 30 Minuten.").equals(Arrays.asList(5400));
+        assert seconds("Bake at 7 h and 2 Stück à 400 g.").isEmpty() && seconds("1 hour and half a litre").equals(Arrays.asList(3600));
+    }
+
+    static void frenchHints() {
+        Strings french = Strings.FRENCH;
+        List<String> words = new ArrayList<>();
+        for (Hints.Hint hint : Hints.of(new Recipe("1", "Pain", "", "", 4, "", 0, 0, "", "", Arrays.asList(
+            plain("Laisser la pâte toute la nuit au frais.", 0),
+            plain("Laisser lever 2 heures. Cuire 40 minutes à 220 °C, puis à 180 degrés.", 0))), french)) words.add(hint.text);
+        assert words.equals(Arrays.asList("Pendant la nuit", "2 h", "220 °C", "180 °C")) : words;
+        assert temperatures("Préchauffer le four de 180 à 200 °C.").equals(Arrays.asList("180 °C", "200 °C"));
+        for (String night : new String[] {"Laisser mariner toute la nuit.", "Laisser reposer une nuit au frais.", "Laisser gonfler pendant la nuit.", "Laisser lever pendant toute la nuit."}) assert night(night) : night;
+        for (String not : new String[] {"Servir à la nuit tombée.", "Aucune nuit n'y suffirait."}) assert !night(not) : not;
+        // A pan turned by 180 degrees is no oven.
+        assert temperatures("Tourner la poêle de 180 degrés.").isEmpty() && temperatures("Faire pivoter le plat de 180°.").isEmpty() && temperatures("Retourner de 180 degrés.").isEmpty();
+        assert temperatures("Préchauffer le four à 180 degrés.").equals(Arrays.asList("180 °C")) && temperatures("Tourner le four à 200 °C.").equals(Arrays.asList("200 °C"));
+        assert temperatures("Four th. 6, 3 oeufs, 12 cm de large.").isEmpty();
+    }
+
+    private static boolean night(String text) {
+        return Hints.scan(new Recipe("1", "R", "", "", 4, "", 0, 0, "", "", Collections.singletonList(plain(text, 0)))).overnight;
+    }
+
+    private static List<String> temperatures(String text) {
+        List<String> words = new ArrayList<>();
+        for (Hints.Hint hint : Hints.of(new Recipe("1", "R", "", "", 4, "", 0, 0, "", "", Collections.singletonList(plain(text, 0))), Strings.FRENCH)) {
+            if ("mdi:thermometer".equals(hint.icon)) words.add(hint.text);
+        }
+        return words;
     }
 
     static void hints() {
