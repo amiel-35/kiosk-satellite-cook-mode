@@ -15,6 +15,8 @@ public final class LanguageTest {
         servings();
         units();
         keypad();
+        french();
+        words();
         System.out.println("LanguageTest passed");
     }
 
@@ -71,6 +73,70 @@ public final class LanguageTest {
             for (String letter : row) rows.append(letter);
         }
         return rows.toString();
+    }
+
+    /** French is its own language: a decimal comma and nothing else borrowed from Slovenian. */
+    static void french() {
+        Strings french = Strings.FRENCH;
+        assert french.language == Language.FRENCH && french.decimalComma && Strings.SLOVENIAN.decimalComma && !Strings.ENGLISH.decimalComma;
+        // Below two is singular, and from two on plural, as the shown amount rounds: 1,99 is 1,99 but 1.995 reads 2.
+        String[] expected = {"0 portion", "½ portion", "1 portion", "1½ portion", "1¾ portion", "2 portions", "3 portions", "12 portions", "12,5 portions", "101 portions"};
+        double[] counts = {0, 0.5, 1, 1.5, 1.75, 2, 3, 12, 12.5, 101};
+        for (int i = 0; i < counts.length; i++) assert expected[i].equals(french.servings(counts[i], "")) : french.servings(counts[i], "");
+        assert "2 portions".equals(french.servings(1.995, "")) && "4 parts".equals(french.servings(4, "parts"));
+        assert "1 portion".equals(french.servingsFor(1, "")) && "2 portions".equals(french.servingsFor(2, ""));
+        assert "AZERTYUIOPÉ|QSDFGHJKLMÈ|WXCVBNÇÀÊ".equals(rows(Language.FRENCH)) : rows(Language.FRENCH);
+        // The erase key and the last letters fill a row as wide as the first two: 4 beside seven letters, 2 beside nine.
+        for (Language language : Language.values()) {
+            String[][] rows = language.keyboard();
+            assert rows[0].length == 11 && rows[1].length == 11 && rows[2].length < 11 : language;
+        }
+        assert Language.of("Auto", "fr") == Language.FRENCH && Language.of("Auto", "sl") == Language.SLOVENIAN && Language.of("Auto", "de") == Language.ENGLISH;
+        assert Language.of("English", "fr") == Language.ENGLISH && Language.of("Slovenščina", "fr") == Language.SLOVENIAN && Language.of("Français", "sl") == Language.FRENCH;
+        assert Language.of(null, "fr") == Language.FRENCH && Language.of("Deutsch", "en") == Language.ENGLISH;
+        Locale device = Locale.getDefault();
+        try {
+            Locale.setDefault(new Locale("fr", "FR"));
+            assert Strings.of("Auto", Settings.App.TANDOOR) == Strings.FRENCH && Strings.of("English", Settings.App.TANDOOR) == Strings.ENGLISH;
+            Locale.setDefault(Locale.GERMANY);
+            assert Strings.of("Auto", Settings.App.TANDOOR) == Strings.ENGLISH && Strings.of("Français", Settings.App.TANDOOR) == Strings.FRENCH;
+        } finally {
+            Locale.setDefault(device);
+        }
+    }
+
+    /** Every app's words in every language are complete, say the same things to fill in, and leave no braces behind. */
+    static void words() throws Exception {
+        for (Settings.App app : Settings.App.values()) {
+            Strings english = Strings.of("English", app);
+            for (String language : new String[] {"Slovenščina", "Français"}) {
+                Strings other = Strings.of(language, app);
+                for (java.lang.reflect.Field field : Strings.class.getDeclaredFields()) {
+                    if (field.getType() != String.class || java.lang.reflect.Modifier.isStatic(field.getModifiers()) || java.lang.reflect.Modifier.isPrivate(field.getModifiers())) continue;
+                    String one = (String) field.get(english);
+                    String two = (String) field.get(other);
+                    assert two != null && !two.isEmpty() && !two.contains("{") && !two.contains("}") : app + " " + language + " " + field.getName();
+                    assert specifiers(one).equals(specifiers(two)) : app + " " + language + " " + field.getName() + ": " + two;
+                }
+            }
+        }
+        // The key is a jeton for Tandoor and Mealie and a clé for Norish, with the words around it to agree.
+        assert "Tandoor a refusé le jeton d’API. Créez-en un nouveau sous Paramètres > API.".equals(Strings.FRENCH.problemAuth) : Strings.FRENCH.problemAuth;
+        assert "Norish a refusé la clé d’API. Créez-en une nouvelle sous Settings > User > API keys.".equals(Strings.of("Français", Settings.App.NORISH).problemAuth);
+        assert "Mealie a refusé le jeton d’API. Créez-en un nouveau sous votre profil > API Tokens.".equals(Strings.of("Français", Settings.App.MEALIE).problemAuth);
+        assert "Ouvrir dans Mealie".equals(Strings.of("Français", Settings.App.MEALIE).openInApp);
+        assert "Dîner".equals(Strings.of("Français", Settings.App.NORISH).slot("Dinner")) && "Dîner".equals(Strings.of("Français", Settings.App.MEALIE).slot("dinner")) && "Dinner".equals(Strings.FRENCH.slot("Dinner"));
+        assert "Mercredi 28 octobre".equals(Strings.FRENCH.date(java.time.LocalDate.of(2026, 10, 28)));
+        assert "Aujourd’hui".equals(Strings.FRENCH.day(java.time.LocalDate.of(2026, 10, 28), java.time.LocalDate.of(2026, 10, 28)));
+        assert Locale.FRENCH.equals(Strings.FRENCH.voiceLocale());
+    }
+
+    /** The % places a text fills in, in order: %s, %d. */
+    private static String specifiers(String text) {
+        StringBuilder found = new StringBuilder();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("%[sd]").matcher(text);
+        while (matcher.find()) found.append(matcher.group());
+        return found.toString();
     }
 
     static String sha256(String text) throws Exception {
