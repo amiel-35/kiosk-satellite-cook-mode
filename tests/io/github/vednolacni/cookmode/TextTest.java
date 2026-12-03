@@ -64,6 +64,13 @@ public final class TextTest {
             {"Cuire 1 heure et quart.", "4500", "1 heure et quart"},
             {"Cuire 1 minute et demie.", "90", "1 minute et demie"},
             {"Cuire 1 h 30 à 180 °C.", "5400", "1 h 30"},
+            {"Cuire 1 h 30 à 180.", "5400", "1 h 30"},
+            {"Cuire 1 h 15 à 1 h 30.", "4500", "1 h 15"},
+            {"Cuire 1 h 30 à 2 h.", "5400", "1 h 30"},
+            {"Laisser lever de 2 h à 3 h.", "7200", "2 h"},
+            {"Laisser reposer 1 heure et 1/2.", "5400", "1 heure et 1/2"},
+            {"Cuire 10 minutes à feu doux avant 20 h.", "600", "10 minutes"},
+            {"Laisser reposer après 2 heures de repos.", "7200", "2 heures"},
             {"Cuire 2 h 15 de plus.", "8100", "2 h 15"},
             {"Laisser reposer une demi-heure.", "1800", "une demi-heure"},
             {"Laisser reposer une demi heure.", "1800", "une demi heure"},
@@ -97,16 +104,16 @@ public final class TextTest {
         assert seconds("Laisser reposer trois quarts de litre.").isEmpty() && seconds("Ajouter un quart de litre d'eau.").isEmpty() && seconds("Ajouter une demi-tasse de lait.").isEmpty();
         // The times of day, which say when and not for how long.
         for (String clock : new String[] {"Servir à 20 h.", "Servir à 20h30.", "Servir à 20 h 30.", "Rendez-vous vers 19 h 30.", "Servir jusqu’à 20 h.", "Réveil à 6 heures du matin.", "Dîner à 19 h 30 du soir.",
-            "Se lever à 8 h précises.", "Rendez-vous à une heure.", "Rendez-vous à une heure et demie.", "Rendez-vous vers une heure.", "Il est une heure du matin.", "Dès 7 h.", "Servir à 20:30."}) {
+            "Se lever à 8 h précises.", "Le dîner doit être prêt pour 20 h.", "Commencer avant 18 h et servir après 20 h.", "Servir de 12 h à 14 h.", "Ouvert de 8 h à 12 h.", "Rendez-vous à une heure.", "Rendez-vous à une heure et demie.", "Rendez-vous vers une heure.", "Il est une heure du matin.", "Dès 7 h.", "Servir à 20:30."}) {
             assert seconds(clock).isEmpty() : clock + " " + seconds(clock);
         }
         // A limit is not the time to cook for: a timer at its end would ring after the food is done.
-        for (String limit : new String[] {"Cuire moins d’une heure.", "Cuire moins de 10 minutes.", "Cuire jusqu’à 10 minutes.", "Cuire pas plus d'une heure."}) {
+        for (String limit : new String[] {"Cuire moins d’une heure.", "Cuire moins de 10 minutes.", "Cuire jusqu’à 10 minutes.", "Cuire pas plus d'une heure.", "Cuire 10 minutes maximum.", "Cuire 10 minutes au plus.", "Cuire au maximum 10 minutes.", "Cuire sans dépasser 10 minutes.", "Cuire 1 heure au maximum."}) {
             assert seconds(limit).isEmpty() : limit + " " + seconds(limit);
         }
         // Temperatures, amounts and counts, and a letter that starts the next word.
         for (String other : new String[] {"Four à 180 °C, th. 6.", "Préchauffer le four à 200 degrés.", "Ajouter 100 g de farine et 2 œufs.", "Cuire 2 pommes de terre.", "Ajouter 2 s’il en faut.", "Ajouter 2 s'il en faut.",
-            "Mariner 2 jours.", "Mettre 5 m’en dessous.", "Prendre 4 à 5 pommes.", "Mélanger 3 à 4 fois.", "Peler 2 à 3 carottes de 20 cm.", "Prendre 2 boîtes à 400 g.", "Recette pour 4 personnes, 30 de large."}) {
+            "Mariner 2 jours.", "Mettre 5 m’en dessous.", "Mélanger 3 s’il reste de la crème.", "Prendre 4 à 5 pommes.", "Mélanger 3 à 4 fois.", "Peler 2 à 3 carottes de 20 cm.", "Prendre 2 boîtes à 400 g.", "Recette pour 4 personnes, 30 de large."}) {
             assert seconds(other).isEmpty() : other + " " + seconds(other);
         }
         // Numbers that are spelled out, which this does not read, stay text.
@@ -130,6 +137,9 @@ public final class TextTest {
         // A pan turned by 180 degrees is no oven.
         assert temperatures("Tourner la poêle de 180 degrés.").isEmpty() && temperatures("Faire pivoter le plat de 180°.").isEmpty() && temperatures("Retourner de 180 degrés.").isEmpty();
         assert temperatures("Préchauffer le four à 180 degrés.").equals(Arrays.asList("180 °C")) && temperatures("Tourner le four à 200 °C.").equals(Arrays.asList("200 °C"));
+        assert temperatures("Préchauffer le four à 180\u00A0°C.").equals(Arrays.asList("180 °C")) && temperatures("Préchauffer le four à 180\u202F°C.").equals(Arrays.asList("180 °C"));
+        assert temperatures("Tourner le thermostat sur 200 °C.").equals(Arrays.asList("200 °C"));
+        assert night("Laisser reposer jusqu’au lendemain.") && !night("Pendant ce temps, aucune nuit ne suffit.");
         assert temperatures("Four th. 6, 3 oeufs, 12 cm de large.").isEmpty();
     }
 
