@@ -85,17 +85,24 @@ final class Durations {
     private static final String NOT_A_NOUN = "(?![ \\t]+(?:(?!(?:na|da|pa|za|če|ne|se|je|še|že|ga|vse|dlje|kasneje|pozneje|oziroma|počiva|vzhaja|kuha|peče|vre|krčka|ostane|miruje|marinira|\\p{L}+(?:ite|jte))(?!\\p{L}))\\p{L}*[ae]|l|dl|cl|ml|kg|dag|g|žl|kom)(?!\\p{L}))";
     /** Half a minute only as the last thing said: "10 minutes and a half cup of water" is ten minutes. */
     private static final Pattern CLAUSE_ENDS = Pattern.compile("[ \\t]*(?:[.,;:!?)]|\\r?\\n|$)");
-    private static final Pattern AND_A_HALF = Pattern.compile("[ \\t]+(?:in[ \\t]+pol" + NOT_A_NOUN + "|and[ \\t]+a[ \\t]+half|et[ \\t]+demie(?![\\p{L}-])|et[ \\t]+demi(?=[ \\t]*(?:[.,;:!?)]|\\r?\\n|$)))(?!\\p{L})", FLAGS);
+    private static final Pattern AND_A_HALF = Pattern.compile("[ \\t]+(?:in[ \\t]+pol" + NOT_A_NOUN + "|and[ \\t]+a[ \\t]+half|et[ \\t]+(?:1/2|½)(?![0-9/⁄])|et[ \\t]+demie(?![\\p{L}-])|et[ \\t]+demi(?=[ \\t]*(?:[.,;:!?)]|\\r?\\n|$)))(?!\\p{L})", FLAGS);
     /** "1 heure et quart" is an hour and a quarter. Only hours take it, and "quart de litre" or "quart d'heure" is something else. */
     private static final Pattern AND_A_QUARTER = Pattern.compile("[ \\t]+et[ \\t]+quart(?![\\p{L}-])(?![ \\t]+d(?:e|['’]))", FLAGS);
     /** The minutes of 1h30, which name no unit of their own. */
     private static final Pattern GLUED_MINUTES = Pattern.compile("([0-9]{1,2})(?![\\p{L}0-9])");
     /** The minutes of "1 h 30", only where nothing else can be meant: not "1 h 30 g sira", "1 h 30 °C" or a numbered list after a full stop. */
-    private static final Pattern BARE_MINUTES = Pattern.compile("[ \\t]+([0-5][0-9])(?=[ \\t]*(?:[.,;:!?)](?![0-9])|\\r?\\n|$)|[ \\t]+(?:pri|na|v|do(?![ \\t]*[0-9]++[ \\t]*+(?!min))|at|on|over|bei|auf|im|à(?![ \\t]*[0-9]++[ \\t]*+(?!min|mn|°|º|degr))|au|aux|en|sur|dans|de|d['’]|avant|puis|pour|environ)(?!\\p{L}))", FLAGS);
+    private static final Pattern BARE_MINUTES = Pattern.compile("[ \\t]+([0-5][0-9])(?=[ \\t]*(?:[.,;:!?)](?![0-9])|\\r?\\n|$)|[ \\t]+(?:pri|na|v|do(?![ \\t]*[0-9]++[ \\t]*+(?!min))|at|on|over|bei|auf|im|à|au|aux|en|sur|dans|de|d['’]|avant|puis|pour|environ)(?!\\p{L}))", FLAGS);
     /** "ob 18 h" and "at 7 h" say when, not how long. */
     private static final Pattern CLOCK_BEFORE = Pattern.compile("(?:^|[^\\p{L}])(?:ob|at|um|à|vers|dès)[ \\t]+$", FLAGS);
     /** "moins d'une heure" and "jusqu'à 10 minutes" give a limit, and a timer for it would ring after the food is done. */
-    private static final Pattern LIMIT_BEFORE = Pattern.compile("(?<!\\p{L})(?:moins[ \\t]+d(?:e[ \\t]+|['’])|pas[ \\t]+plus[ \\t]+d(?:e[ \\t]+|['’])|jusqu['’]à[ \\t]+)$", FLAGS);
+    private static final Pattern LIMIT_BEFORE = Pattern.compile("(?<!\\p{L})(?:moins[ \\t]+d(?:e[ \\t]+|['’])|pas[ \\t]+plus[ \\t]+d(?:e[ \\t]+|['’])|jusqu['’]à[ \\t]+|au[ \\t]+(?:maximum|plus)[ \\t]+|sans[ \\t]+dépasser[ \\t]+)$", FLAGS);
+    /** "10 minutes maximum" and "10 minutes au plus" say the same after the time. */
+    private static final Pattern LIMIT_AFTER = Pattern.compile("[ \\t]*(?:maximum|max\\.?|au[ \\t]+(?:plus|maximum))(?!\\p{L})", FLAGS);
+    /** Hours of the afternoon and evening after avant, après and pour are a time of day: "prêt pour 20 h". */
+    private static final Pattern LATE_CLOCK_BEFORE = Pattern.compile("(?:^|[^\\p{L}])(?:pour|avant|après)[ \\t]+$", FLAGS);
+    /** "de 12 h à 14 h" opens and closes, when it is not hours of waiting: from 7 on it is a clock. */
+    private static final Pattern CLOCK_SPAN = Pattern.compile("[ \\t]+à[ \\t]+[0-9]{1,2}(?:[ \\t]*h|[ \\t]+heures?)(?!\\p{L})", FLAGS);
+    private static final Pattern DE_BEFORE = Pattern.compile("(?:^|[^\\p{L}])(?:de|entre)[ \\t]+$", FLAGS);
     /** "à 8 heures du matin" says when. */
     private static final Pattern CLOCK_AFTER = Pattern.compile("[ \\t]*(?:du[ \\t]+(?:matin|soir)|de[ \\t]+l['’]après-midi|de[ \\t]+la[ \\t]+nuit|pile|tapantes?|précises?)(?!\\p{L})", FLAGS);
     /** "entre 10 et 15 minutes" and "10 ou 15 minutes" name a choice, which times its lower end like a range. */
@@ -234,7 +241,9 @@ final class Durations {
         if (first == 3600 && CLOCK_TIME.matcher(number).matches()) return null;
         if (first == 3600 && CLOCK_BEFORE.matcher(text.substring(Math.max(0, start - 8), start)).find()) return null;
         if (first == 3600 && lookingAt(CLOCK_AFTER, text, end) != null) return null;
-        if (LIMIT_BEFORE.matcher(text.substring(Math.max(0, start - 20), start)).find()) return null;
+        if (LIMIT_BEFORE.matcher(text.substring(Math.max(0, start - 20), start)).find() || lookingAt(LIMIT_AFTER, text, end) != null) return null;
+        if (first == 3600 && unit.equalsIgnoreCase("h") && value(number) >= 13 && value(number) <= 23 && LATE_CLOCK_BEFORE.matcher(text.substring(Math.max(0, start - 8), start)).find()) return null;
+        if (first == 3600 && upper == null && value(number) >= 7 && DE_BEFORE.matcher(text.substring(Math.max(0, start - 8), start)).find() && lookingAt(CLOCK_SPAN, text, end) != null) return null;
         if (unit.length() == 1 && end < text.length() && ELIDED.matcher(text.substring(end, end + 1)).matches()) return null;
         if (end < text.length() && Character.isDigit(text.charAt(end)) && !unit.equals("h")) return null;
         if (unit.equals("s") && lookingAt(WITH_SOMETHING, text, end) != null) return null;
