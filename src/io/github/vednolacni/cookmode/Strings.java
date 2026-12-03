@@ -159,12 +159,12 @@ final class Strings {
         "Afficher plus", "Aucune recette trouvée.", "Réessayer", "Saisissez l’adresse du serveur et {the key} dans les réglages du plugin.",
         "Ingrédients", "{prep}", "Attente", "Commencer à cuisiner", "Reprendre à l’étape %d", "Ouvrir {in app}",
         "Cette recette n’a pas d’étapes.", "Retour", "Fermer", "Prêt vers %s", "Étape suivante", "Terminer", "Lire", "Pour cette étape",
-        "Bon appétit !", "Noter comme cuisiné {in app}", "Enregistré {in app}.", "Retour au planning", "Terminer la recette",
-        "Minuteurs", "Nouveau minuteur", "Minuteur", "Arrêter", "Pause", "Reprendre", "En pause", "Annuler", "Six minuteurs au maximum peuvent tourner.", "Le temps est écoulé", "En cuisine",
+        "Bon appétit !", "Noter comme cuisinée {in app}", "Enregistré {in app}.", "Retour au planning", "Terminer la recette",
+        "Minuteurs", "Nouveau minuteur", "Minuteur", "Arrêter", "Pause", "Reprendre", "En pause", "Annuler", "Six minuteurs au plus peuvent tourner en même temps.", "Le temps est écoulé", "En cuisine",
         "{app} a refusé {the key}. {new key}",
         "{app} a refusé cette adresse. Utilisez celle avec laquelle vous l’ouvrez dans un navigateur.",
         "Le serveur de recettes est injoignable.", "Le serveur de recettes a rencontré un problème.", "Cette recette n’est plus disponible.", "Étape", "Chargement…",
-        "Pendant la nuit", "Les quantités du texte sont pour %s.", "« %s » en est à l’étape %d. Changer de recette ?", "Changer", "« %s » en est à l’étape %d. Terminer la recette ?",
+        "Pendant la nuit", "Les quantités indiquées dans le texte valent pour %s.", "« %s » en est à l’étape %d. Changer de recette ?", "Changer", "« %s » en est à l’étape %d. Terminer la recette ?",
         "{read only}",
         "Cette adresse ne mène pas à l’API de {app}. Une page de connexion se trouve peut-être devant.",
         "La tablette ne trouve pas le serveur sous ce nom. Android avant la version 12 ne résout pas les noms en .local : utilisez l’adresse IP.",
@@ -236,7 +236,7 @@ final class Strings {
         boolean norish = app == Settings.App.NORISH;
         boolean mealie = app == Settings.App.MEALIE;
         Map<String, String> words = new LinkedHashMap<>();
-        words.put("{read only}", mealie ? "Mealie ne permet pas à l’utilisateur de ce jeton de modifier cette recette, il ne peut donc pas enregistrer le repas."
+        words.put("{read only}", mealie ? "Mealie ne permet pas à l’utilisateur de ce jeton de modifier cette recette, Mealie ne peut donc pas enregistrer le repas."
             : norish ? "La clé d’API est en lecture seule, Norish ne peut donc pas enregistrer cela." : "Le jeton d’API est en lecture seule, Tandoor ne peut donc pas enregistrer cela.");
         words.put("{app}", app.title);
         words.put("{in app}", "dans " + app.title);

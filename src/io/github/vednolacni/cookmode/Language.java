@@ -67,7 +67,7 @@ enum Language {
             {"A", "S", "D", "F", "G", "H", "J", "K", "L", "Č", "Ž"},
             {"Y", "X", "C", "V", "B", "N", "M"},
         };
-        // The accented letters French writes, so a search for "crème" or "pâte" needs no other keyboard. The eleven keys of
+        // The accented letters French writes, so a search for "crème" or "façon" needs no other keyboard. The eleven keys of
         // the first two rows are the width the third row and the erase key fill.
         static final String[][] AZERTY = {
             {"A", "Z", "E", "R", "T", "Y", "U", "I", "O", "P", "É"},
