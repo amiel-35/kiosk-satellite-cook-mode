@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+French, and the photos of a Mealie step.
+
+- **Added** French, written by [amiel-35](https://github.com/amiel-35) and read by a French speaker. **Language** has Français, and Auto follows a French tablet. It brings the panel's words, the plural of servings, the names of Norish's units and an AZERTY search keypad with É, È, Ç, À and Ê.
+- **Added** times in French recipes become timers, whatever language the panel speaks: "Cuire 1 h 30", "entre 10 et 15 minutes", "une demi-heure", "trois quarts d'heure". The planning chips know "toute la nuit" and "180 degrés". A time of day, such as "à 20 h", stays plain text.
+- **Added** with Mealie a step shows the photos uploaded into it, each one whole: beside the step's words on a tablet lying down, under them on one standing up. Several photos share that room, up to six on a page, and a step that is only a photo gives it the whole page. Only photos kept on your Mealie server are loaded.
+- **Changed** a time followed by "max" or "maximum" is a limit and offers no timer, in every language: "Simmer 10 minutes max." A timer set to a limit would ring after the food is done.
+- **Fixed** a time with a no-break space between the number and the unit, as some editors write it, was not found.
+- **Fixed** a photo taken with a phone held upright is turned the way it was taken. It showed lying on its side.
+
 ## 0.3.2
 
 - **Fixed** a picture that came after the panel closed could load its other sizes into memory again.
