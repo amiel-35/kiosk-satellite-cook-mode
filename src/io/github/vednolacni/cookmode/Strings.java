@@ -408,10 +408,10 @@ final class Strings {
         return number + " " + language.servingsWord(count);
     }
 
-    /** The same after "for": in Slovenian, 1 porcijo. */
+    /** The same after "for": in Slovenian, 1 porcijo. The word may be the recipe's own, so it is declined whatever language the plugin speaks. */
     String servingsFor(double count, String own) {
         String text = servings(count, own);
-        return language == Language.SLOVENIAN && text.endsWith(" porcija") ? text.substring(0, text.length() - 1) + "o" : text;
+        return text.endsWith(" porcija") ? text.substring(0, text.length() - 1) + "o" : text;
     }
 
     private String capitalized(String text) {

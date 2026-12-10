@@ -35,6 +35,9 @@ public final class LanguageTest {
         assert "1 porcijo".equals(Strings.SLOVENIAN.servingsFor(1, "")) && "101 porcijo".equals(Strings.SLOVENIAN.servingsFor(101, "")) && "2 porciji".equals(Strings.SLOVENIAN.servingsFor(2, ""));
         // A recipe's own word replaces ours, and the decimal comma stays Slovenian's.
         assert "4 kosi".equals(Strings.SLOVENIAN.servings(4, "kosi")) && "4 pieces".equals(Strings.ENGLISH.servings(4, "pieces"));
+        // The recipe's own word is declined after "for" whatever the plugin speaks: a Slovenian recipe on an English or French kiosk.
+        assert "1 porcijo".equals(Strings.ENGLISH.servingsFor(1, "porcija")) && "1 porcijo".equals(Strings.FRENCH.servingsFor(1, "porcija")) && "1 porcijo".equals(Strings.SLOVENIAN.servingsFor(1, "porcija"));
+        assert "2 porciji".equals(Strings.ENGLISH.servingsFor(2, "porciji")) && "1 porcija".equals(Strings.ENGLISH.servings(1, "porcija"));
         assert "12,5 porcije".equals(Strings.SLOVENIAN.servings(12.5, "")) && "12.5 servings".equals(Strings.ENGLISH.servings(12.5, ""));
     }
 
