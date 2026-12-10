@@ -28,7 +28,7 @@ Tandoor Recipes, Norish and Mealie are supported. KitchenOwl and Grocy fit the s
 - **Finish.** After the last step it can add the meal to Tandoor's cook log, or make today the recipe's last made day in Mealie. Norish keeps none.
 - **It remembers.** Closing the panel keeps your place. Opening it again returns to the same step, until you end cooking. Closing the last page ends cooking, because the meal is ready. The step also survives a restart of the kiosk, unless it stays off for about 12 hours. The timers survive however long it stays off. A timer that ended less than half an hour ago rings when the kiosk comes back, and the plugin's page mentions an older one.
 
-English, Slovenian and French, including Slovenian's four plural forms and the decimal commas of both.
+English, Slovenian and French, including Slovenian's four plural forms and the decimal commas of both. [Adding a language](CONTRIBUTING.md#adding-a-language) says how another one comes in.
 
 <details>
 <summary><b>More screenshots</b></summary>
@@ -204,6 +204,8 @@ Kiosk Mode's exit gesture of several fast taps counts taps anywhere, also on the
 [CHANGELOG.md](CHANGELOG.md) says what each release changed.
 
 ## Development
+
+Reports, translations and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a problem, how to send a change and how to add a language.
 
 <details>
 <summary>How it is built, tested and released</summary>

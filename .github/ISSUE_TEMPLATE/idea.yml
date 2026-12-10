@@ -1,0 +1,33 @@
+name: Idea
+description: Something Cook Mode could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would help in the kitchen
+      description: What you are doing at the stove when you miss it.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How it could work
+      description: Only if you have something in mind.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Recipe app
+      options:
+        - Any
+        - Tandoor
+        - Norish
+        - Mealie
+        - Another one
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Taking part
+      options:
+        - label: I can try a build on my kiosk
+        - label: I would like to write it myself

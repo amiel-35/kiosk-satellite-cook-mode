@@ -1,0 +1,39 @@
+name: Language
+description: A new language for the panel, or a translation that reads wrong.
+title: "Language: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Adding a language](https://github.com/vednolacni/kiosk-satellite-cook-mode/blob/main/CONTRIBUTING.md#adding-a-language) lists every place a language touches.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Its own name, as the setting would show it.
+      placeholder: Deutsch
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What it is about
+      options:
+        - A new language
+        - Words that read wrong
+        - Times or temperatures in recipes that are not found
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What to change
+      description: For words that read wrong, where they are and what they should say. For times that are not found, the step's text as the recipe has it.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Taking part
+      options:
+        - label: I speak it well and will translate it myself
+        - label: I can read a translation and try it on my kiosk

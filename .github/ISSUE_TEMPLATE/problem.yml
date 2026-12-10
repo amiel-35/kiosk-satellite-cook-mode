@@ -1,0 +1,58 @@
+name: Problem
+description: Something does not work, or works wrongly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Leave out your API token or key, and your server's real address: `https://recipes.example` says as much.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what came instead. A banner's words as they are.
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: The recipe's own text
+      description: For a step, an amount or a timer that reads wrong, the step as the recipe app has it. Tests are written from such texts.
+  - type: input
+    id: version
+    attributes:
+      label: Cook Mode version
+      placeholder: 0.3.2
+    validations:
+      required: true
+  - type: input
+    id: kiosk
+    attributes:
+      label: Kiosk Satellite version
+      placeholder: 2026.12.11
+  - type: dropdown
+    id: app
+    attributes:
+      label: Recipe app
+      options:
+        - Tandoor
+        - Norish
+        - Mealie
+        - Not connected yet
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Recipe app version
+      placeholder: Mealie v3.31
+  - type: input
+    id: tablet
+    attributes:
+      label: Tablet and Android version
+      placeholder: Lenovo ThinkSmart View, Android 8.1
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots and anything else
+      description: A screenshot or a photo helps with anything about how a page looks.
