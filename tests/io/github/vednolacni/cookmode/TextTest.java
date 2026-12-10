@@ -88,6 +88,25 @@ public final class TextTest {
             {"Mariner 12 heures.", "43200", "12 heures"},
             {"Laisser reposer 10\u00A0minutes.", "600", "10 minutes"},
             {"Laisser reposer 1\u202Fh\u202F30.", "5400", ""},
+            // Between two times, each with its unit, only the lower end is timed, as in a range.
+            {"Cuire entre 1 h 15 et 1 h 30.", "4500", "1 h 15"},
+            {"Cuire entre 1h15 et 1h30.", "4500", "1h15"},
+            {"Cuire entre 1 h et 1 h 30.", "3600", "1 h"},
+            {"Cuire entre 45 minutes et 1 heure.", "2700", "45 minutes"},
+            {"Cuire entre une demi-heure et une heure.", "1800", "une demi-heure"},
+            {"Cuire entre 1 heure et une heure et demie.", "3600", "1 heure"},
+            {"Laisser lever entre 2 h et 3 h.", "7200", "2 h"},
+            {"Cuire entre 1 et 2 h 30.", "3600", "entre 1 et 2 h 30"},
+            {"Cuire entre 1 et 1 h 30.", "3600", "entre 1 et 1 h 30"},
+            {"Cuire entre 1 et 2h30.", "3600", "entre 1 et 2h30"},
+            {"Cuire entre 1 et 2 heures et demie.", "3600", "entre 1 et 2 heures et demie"},
+            {"Cuire 1 ou 2 h 30.", "3600", "1 ou 2 h 30"},
+            {"Cuire 1 h 30 et servir.", "5400", "1 h 30"},
+            {"Cuire 1 h 15 ou 1 h 30.", "4500,5400", ""},
+            // What only follows an "entre" that measures nothing, or comes after the range, is still a timer.
+            {"Placer entre deux feuilles et laisser 1 h au frais.", "3600", "1 h"},
+            {"Cuire entre 5 et 10 minutes et 1 heure au four.", "300,3600", "entre 5 et 10 minutes"},
+            {"Cuire 20 minutes et 1 heure de repos.", "1200,3600", ""},
         };
         for (String[] one : timers) {
             List<Durations.Found> found = Durations.find(one[0]);
@@ -104,11 +123,15 @@ public final class TextTest {
         assert seconds("Laisser reposer trois quarts de litre.").isEmpty() && seconds("Ajouter un quart de litre d'eau.").isEmpty() && seconds("Ajouter une demi-tasse de lait.").isEmpty();
         // The times of day, which say when and not for how long.
         for (String clock : new String[] {"Servir à 20 h.", "Servir à 20h30.", "Servir à 20 h 30.", "Rendez-vous vers 19 h 30.", "Servir jusqu’à 20 h.", "Réveil à 6 heures du matin.", "Dîner à 19 h 30 du soir.",
-            "Se lever à 8 h précises.", "Le dîner doit être prêt pour 20 h.", "Commencer avant 18 h et servir après 20 h.", "Servir de 12 h à 14 h.", "Ouvert de 8 h à 12 h.", "Rendez-vous à une heure.", "Rendez-vous à une heure et demie.", "Rendez-vous vers une heure.", "Il est une heure du matin.", "Dès 7 h.", "Servir à 20:30."}) {
+            "Se lever à 8 h précises.", "Le dîner doit être prêt pour 20 h.", "Commencer avant 18 h et servir après 20 h.", "Servir de 12 h à 14 h.", "Ouvert de 8 h à 12 h.", "Servir entre 12 h et 14 h.", "Servir entre 12 h 30 et 14 h.", "Servir entre 23 h et 1 h.", "Servir entre 22 h 30 et 1 h.", "Ouvert de 8 h 30 à 12 h.", "Rendez-vous à une heure.", "Rendez-vous à une heure et demie.", "Rendez-vous vers une heure.", "Il est une heure du matin.", "Dès 7 h.", "Servir à 20:30."}) {
             assert seconds(clock).isEmpty() : clock + " " + seconds(clock);
         }
         // A limit is not the time to cook for: a timer at its end would ring after the food is done.
-        for (String limit : new String[] {"Cuire moins d’une heure.", "Cuire moins de 10 minutes.", "Cuire jusqu’à 10 minutes.", "Cuire pas plus d'une heure.", "Cuire 10 minutes maximum.", "Cuire 10 minutes au plus.", "Cuire au maximum 10 minutes.", "Cuire sans dépasser 10 minutes.", "Cuire 1 heure au maximum."}) {
+        for (String limit : new String[] {"Cuire moins d’une heure.", "Cuire moins de 10 minutes.", "Cuire jusqu’à 10 minutes.", "Cuire pas plus d'une heure.", "Cuire 10 minutes maximum.", "Cuire 10 minutes au plus.", "Cuire au maximum 10 minutes.", "Cuire sans dépasser 10 minutes.", "Cuire 1 heure au maximum.",
+            "Cuire 1 heure et 30 minutes maximum.", "Laisser mariner une heure maximum.", "Cuire 1 h 30 max.", "Cuire 1 h 30 maximum.", "Cuire 1h30 maximum.", "Cuire 1 heure et demie au plus.", "Cuire 1 heure et quart maximum.",
+            "Cuire une heure et demie au maximum.", "Laisser reposer une demi-heure au plus.",
+            // "max" and "maximum" are the same words in English, and a limit there too.
+            "Simmer 10 minutes max.", "Simmer 10 minutes maximum.", "Rest half an hour max.", "Bake 1 hour and 30 minutes max."}) {
             assert seconds(limit).isEmpty() : limit + " " + seconds(limit);
         }
         // Temperatures, amounts and counts, and a letter that starts the next word.
