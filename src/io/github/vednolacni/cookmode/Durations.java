@@ -91,18 +91,23 @@ final class Durations {
     /** The minutes of 1h30, which name no unit of their own. */
     private static final Pattern GLUED_MINUTES = Pattern.compile("([0-9]{1,2})(?![\\p{L}0-9])");
     /** The minutes of "1 h 30", only where nothing else can be meant: not "1 h 30 g sira", "1 h 30 °C" or a numbered list after a full stop. */
-    private static final Pattern BARE_MINUTES = Pattern.compile("[ \\t]+([0-5][0-9])(?=[ \\t]*(?:[.,;:!?)](?![0-9])|\\r?\\n|$)|[ \\t]+(?:pri|na|v|do(?![ \\t]*[0-9]++[ \\t]*+(?!min))|at|on|over|bei|auf|im|à|au|aux|en|sur|dans|de|d['’]|avant|puis|pour|environ)(?!\\p{L}))", FLAGS);
+    private static final Pattern BARE_MINUTES = Pattern.compile("[ \\t]+([0-5][0-9])(?=[ \\t]*(?:[.,;:!?)](?![0-9])|\\r?\\n|$)|[ \\t]+(?:pri|na|v|do(?![ \\t]*[0-9]++[ \\t]*+(?!min))|at|on|over|bei|auf|im|à|au|aux|en|sur|dans|de|d['’]|avant|puis|pour|environ|et|ou|maximum|max)(?!\\p{L}))", FLAGS);
     /** "ob 18 h" and "at 7 h" say when, not how long. */
     private static final Pattern CLOCK_BEFORE = Pattern.compile("(?:^|[^\\p{L}])(?:ob|at|um|à|vers|dès)[ \\t]+$", FLAGS);
     /** "moins d'une heure" and "jusqu'à 10 minutes" give a limit, and a timer for it would ring after the food is done. */
     private static final Pattern LIMIT_BEFORE = Pattern.compile("(?<!\\p{L})(?:moins[ \\t]+d(?:e[ \\t]+|['’])|pas[ \\t]+plus[ \\t]+d(?:e[ \\t]+|['’])|jusqu['’]à[ \\t]+|au[ \\t]+(?:maximum|plus)[ \\t]+|sans[ \\t]+dépasser[ \\t]+)$", FLAGS);
-    /** "10 minutes maximum" and "10 minutes au plus" say the same after the time. */
+    /** "10 minutes maximum" and "10 minutes au plus" say the same after the time. "max" and "maximum" are English words too, and mean the same there. */
     private static final Pattern LIMIT_AFTER = Pattern.compile("[ \\t]*(?:maximum|max\\.?|au[ \\t]+(?:plus|maximum))(?!\\p{L})", FLAGS);
     /** Hours of the afternoon and evening after avant, après and pour are a time of day: "prêt pour 20 h". */
     private static final Pattern LATE_CLOCK_BEFORE = Pattern.compile("(?:^|[^\\p{L}])(?:pour|avant|après)[ \\t]+$", FLAGS);
-    /** "de 12 h à 14 h" opens and closes, when it is not hours of waiting: from 7 on it is a clock. */
-    private static final Pattern CLOCK_SPAN = Pattern.compile("[ \\t]+à[ \\t]+[0-9]{1,2}(?:[ \\t]*h|[ \\t]+heures?)(?!\\p{L})", FLAGS);
+    /** "de 12 h à 14 h" and "entre 12 h et 14 h" open and close, when they are not hours of waiting: from 7 on it is a clock. */
+    private static final Pattern CLOCK_SPAN = Pattern.compile("(?:[ \\t]*[0-5][0-9])?[ \\t]+(?:à|et)[ \\t]+[0-9]{1,2}(?:[ \\t]*h|[ \\t]+heures?)(?!\\p{L})", FLAGS);
     private static final Pattern DE_BEFORE = Pattern.compile("(?:^|[^\\p{L}])(?:de|entre)[ \\t]+$", FLAGS);
+    /** The hour that closes "entre 12 h et 14 h" or "entre 23 h et 1 h", when the opening one is a clock. */
+    private static final Pattern CLOCK_SPAN_BEFORE = Pattern.compile("(?:^|[^\\p{L}])entre[ \\t]+([0-9]{1,2})(?:[ \\t]*h|[ \\t]+heures?)(?:[ \\t]*[0-5][0-9])?[ \\t]+et[ \\t]+$", FLAGS);
+    /** "entre 1 h 15 et 1 h 30": each end is a time of its own, and like a range only the lower one is timed. */
+    private static final Pattern ENTRE_BEFORE = Pattern.compile("(?:^|[^\\p{L}])entre[ \\t]+$", FLAGS);
+    private static final Pattern ET_BETWEEN = Pattern.compile("[ \\t]+et[ \\t]+", FLAGS);
     /** "à 8 heures du matin" says when. */
     private static final Pattern CLOCK_AFTER = Pattern.compile("[ \\t]*(?:du[ \\t]+(?:matin|soir)|de[ \\t]+l['’]après-midi|de[ \\t]+la[ \\t]+nuit|pile|tapantes?|précises?)(?!\\p{L})", FLAGS);
     /** "entre 10 et 15 minutes" and "10 ou 15 minutes" name a choice, which times its lower end like a range. */
@@ -208,17 +213,21 @@ final class Durations {
             if (LONGER_BEFORE.matcher(text.substring(Math.max(0, phrase.start() - 24), phrase.start())).find()) continue;
             String key = phrase.group().toLowerCase(Locale.ROOT).replaceAll("[ \\t]+", " ").replace('’', '\'');
             Integer seconds = PHRASES.get(key);
-            if (LIMIT_BEFORE.matcher(text.substring(Math.max(0, phrase.start() - 20), phrase.start())).find()) continue;
+            if (LIMIT_BEFORE.matcher(text.substring(Math.max(0, phrase.start() - 20), phrase.start())).find() || lookingAt(LIMIT_AFTER, text, phrase.end()) != null) continue;
             if (FRENCH_HOURS.contains(key) && (CLOCK_BEFORE.matcher(text.substring(Math.max(0, phrase.start() - 8), phrase.start())).find() || lookingAt(CLOCK_AFTER, text, phrase.end()) != null)) continue;
             if (seconds != null) found.add(new Found(phrase.start(), phrase.end(), seconds, phrase.group()));
         }
         Collections.sort(found, (a, b) -> Integer.compare(a.start, b.start));
         List<Found> apart = new ArrayList<>();
         int end = 0;
+        boolean entre = false;
         for (Found one : found) {
             if (one.start < end) continue;
-            apart.add(one);
+            // The upper end of "entre 1 h 15 et 1 h 30" rings too late, so it stays text.
+            boolean upper = entre && ET_BETWEEN.matcher(text.substring(end, one.start)).matches();
+            entre = !upper && ENTRE_BEFORE.matcher(text.substring(Math.max(0, one.start - 8), one.start)).find();
             end = one.end;
+            if (!upper) apart.add(one);
         }
         return apart;
     }
@@ -243,6 +252,8 @@ final class Durations {
         if (first == 3600 && lookingAt(CLOCK_AFTER, text, end) != null) return null;
         if (LIMIT_BEFORE.matcher(text.substring(Math.max(0, start - 20), start)).find() || lookingAt(LIMIT_AFTER, text, end) != null) return null;
         if (first == 3600 && unit.equalsIgnoreCase("h") && value(number) >= 13 && value(number) <= 23 && LATE_CLOCK_BEFORE.matcher(text.substring(Math.max(0, start - 8), start)).find()) return null;
+        Matcher opening = first == 3600 && upper == null ? CLOCK_SPAN_BEFORE.matcher(text.substring(Math.max(0, start - 24), start)) : null;
+        if (opening != null && opening.find() && Integer.parseInt(opening.group(1)) >= 7) return null;
         if (first == 3600 && upper == null && value(number) >= 7 && DE_BEFORE.matcher(text.substring(Math.max(0, start - 8), start)).find() && lookingAt(CLOCK_SPAN, text, end) != null) return null;
         if (unit.length() == 1 && end < text.length() && ELIDED.matcher(text.substring(end, end + 1)).matches()) return null;
         if (end < text.length() && Character.isDigit(text.charAt(end)) && !unit.equals("h")) return null;
@@ -250,13 +261,15 @@ final class Durations {
         double value = value(number);
         if (Double.isNaN(value)) return null;
         // "entre 10 et 15 minutes" times 10, as "10 à 15 minutes" does, and never 15.
+        boolean chosen = false;
         Matcher choice = upper == null ? CHOICE_BEFORE.matcher(text.substring(Math.max(0, start - 40), start)) : null;
         if (choice != null && choice.find()) {
             double lower = value(choice.group(1) != null ? choice.group(1) : choice.group(2));
             if (Double.isNaN(lower)) return null;
-            if (lower < value) {
+            if (lower <= value) {
                 value = lower;
                 start = Math.max(0, start - 40) + choice.start();
+                chosen = true;
             }
         }
         // "Peci na 200,30 min" is a temperature and a time with the space left out, not 200 and a bit minutes.
@@ -290,6 +303,10 @@ final class Durations {
                 end = bare.end(1);
             }
         }
+        // "entre 1 et 2 h 30" times the 1 alone: the 30 belongs to the upper end.
+        if (chosen) seconds = value * first;
+        // The limit may come after the whole of it: "1 heure et 30 minutes maximum", "1 h 30 max".
+        if (lookingAt(LIMIT_AFTER, text, end) != null) return null;
         // Past a day only a whole number before a plural counts: "48 ur", not an oven's "180 uro in pol".
         if (seconds > MAX_SECONDS && (value != Math.floor(value) || !(unit.equalsIgnoreCase("h") || unit.equalsIgnoreCase("hr") || unit.equalsIgnoreCase("std") || ONLY_AFTER_MANY.contains(unit.toLowerCase(Locale.ROOT))))) return null;
         if (seconds > most) return null;
